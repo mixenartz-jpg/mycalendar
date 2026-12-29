@@ -6,30 +6,36 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { usePlannerActions } from "@/data/mutations";
 import { usePlanner } from "@/data/queries";
-import type { DayItem, RoutineMark } from "@/data/types";
+import type { DayItem, RoutineMark, Task } from "@/data/types";
 import { useClock } from "@/data/useClock";
 import { useDayLogDrafts } from "@/data/useDayLogDrafts";
 import { monthGrid, monthStart, relativeDay, weekDays, weekStart, type Day } from "@/lib/dates";
-import type { TaskDraft } from "@/lib/parse-task";
-import { itemsForDay, leftovers } from "@/lib/planner";
+import { parseList, type TaskDraft } from "@/lib/parse-task";
+import { itemsForDay, leftovers, someday } from "@/lib/planner";
+import type { TimeSpan } from "@/lib/timeline";
 import { createClient } from "@/lib/supabase/client";
+import { CategoriesDialog } from "./CategoriesDialog";
 import { DayLog } from "./DayLog";
 import { DayView } from "./DayView";
 import { GoalsBox } from "./GoalsBox";
-import { Leftovers } from "./Leftovers";
 import { MonthView } from "./MonthView";
 import { PastePreview } from "./PastePreview";
 import { PlannerContext, type PlannerContextValue } from "./PlannerContext";
 import { QuickAdd } from "./QuickAdd";
 import { RoutinesDialog } from "./RoutinesDialog";
-import { RoutineDayDialog, TaskDialog, type TaskEdit } from "./TaskDialog";
+import { SpecialDaysDialog, SpecialDaysStrip } from "./SpecialDays";
+import { editOf, newEdit, RoutineDayDialog, TaskDialog, type TaskEdit } from "./TaskDialog";
 import { PeriodHeader, TopBar } from "./TopBar";
 import { useLocation, type View } from "./useLocation";
+import { WaitingTasks } from "./WaitingTasks";
 import { WeekView } from "./WeekView";
 
 type OpenDialog =
   | { kind: "item"; item: DayItem }
+  | { kind: "new"; day: Day; span: TimeSpan }
   | { kind: "routines"; id?: string }
+  | { kind: "categories" }
+  | { kind: "specialDays" }
   | { kind: "paste"; text: string };
 
 function isCurrentPeriod(view: View, day: Day, today: Day): boolean {
@@ -75,23 +81,24 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
   const logs = useDayLogDrafts(actions.saveLog);
 
   const itemsOn = (target: Day) => itemsForDay(target, data.tasks, data.routines, data.marks);
+  // Rutinin ekrandaki satırı her zaman bir güne aittir; `today` yalnız tür içindir.
   const markFor = (item: DayItem): RoutineMark =>
     data.marks.find((mark) => mark.routineId === item.id && mark.day === item.day) ?? {
-      routineId: item.id, day: item.day, done: false, skipped: false, hasTimeOverride: false, startMinute: null,
+      routineId: item.id, day: item.day ?? today, done: false, skipped: false,
+      hasTimeOverride: false, startMinute: null, durationMinutes: null,
     };
 
-  function saveRoutineTime(item: DayItem, startMinute: number | null) {
-    void actions.saveMark({ ...markFor(item), hasTimeOverride: true, startMinute });
-  }
+  const saveRoutineTime = (item: DayItem, startMinute: number | null, durationMinutes: number | null) =>
+    actions.saveMark({ ...markFor(item), hasTimeOverride: true, startMinute, durationMinutes });
 
   /** Görevi değiştirir; başka güne taşındıysa geri alma sunar. */
   async function updateTask(item: DayItem, edit: Partial<TaskEdit>) {
     const original = data.tasks.find((task) => task.id === item.id);
     const isSaved = await actions.updateTask(item.id, edit);
     if (!isSaved || !original || edit.day === undefined || edit.day === original.day) return;
-    toast(`Taşındı: ${relativeDay(edit.day, today)}`, () => {
-      const { title, day: oldDay, startMinute, durationMinutes, subject, isImportant } = original;
-      void actions.updateTask(item.id, { title, day: oldDay, startMinute, durationMinutes, subject, isImportant });
+    toast(edit.day === null ? "Bir ara'ya alındı" : `Taşındı: ${relativeDay(edit.day, today)}`, () => {
+      // Yalnız taşıma geri alınır; aynı anda yazılan not ve maddeler kalır.
+      void actions.updateTask(item.id, { day: original.day, startMinute: original.startMinute });
     });
   }
 
@@ -100,10 +107,13 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
       void actions.saveMark({ ...markFor(item), done: !item.done });
       return;
     }
-    const isSaved = await actions.updateTask(item.id, { doneAt: item.done ? null : new Date().toISOString() });
-    // Kalanlar'dan bitirilen görev ekrandan kaybolur; yanlış basıldıysa dönebilsin.
-    if (isSaved && !item.done && item.day < today) {
-      toast("Tamamlandı", () => void actions.updateTask(item.id, { doneAt: null }));
+    const patch: Partial<Task> = { doneAt: item.done ? null : new Date().toISOString() };
+    // Bir ara'dan bitirilen iş bugünün yapılanlarına yazılır.
+    if (item.day === null) patch.day = today;
+    const isSaved = await actions.updateTask(item.id, patch);
+    // Bekleyenlerden bitirilen görev listeden kaybolur; yanlış basıldıysa dönebilsin.
+    if (isSaved && !item.done && (item.day === null || item.day < today)) {
+      toast("Tamamlandı", () => void actions.updateTask(item.id, { doneAt: null, day: item.day }));
     }
   }
 
@@ -129,6 +139,26 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
     return true;
   }
 
+  /** Saati ya da "yarın"ı yazılan iş o güne, diğerleri Bir ara'ya düşer. */
+  async function addSomeday(text: string): Promise<boolean> {
+    const names = data.categories.map((category) => category.name);
+    const drafts = parseList(text, today, today, names)
+      .map((draft) => (draft.startMinute === null && draft.day === today ? { ...draft, day: null } : draft));
+    const tasks = await actions.addTasks(drafts);
+    if (!tasks) return false;
+    const scheduled = tasks.find((task) => task.day !== null);
+    const added = scheduled?.day ? `Eklendi: ${relativeDay(scheduled.day, today)}` : "Eklendi: Bir ara";
+    toast(tasks.length > 1 ? `${tasks.length} görev eklendi` : added, () =>
+      void actions.deleteTasks(tasks.map((task) => task.id)));
+    return true;
+  }
+
+  async function addFromDialog(edit: TaskEdit) {
+    setDialog(null);
+    const tasks = await actions.addTasks([{ ...edit, isRoutine: false }]);
+    if (tasks) toast("Görev eklendi", () => void actions.deleteTasks(tasks.map((task) => task.id)));
+  }
+
   async function signOut() {
     await createClient().auth.signOut({ scope: "local" });
     router.replace("/giris");
@@ -138,10 +168,19 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
   const context: PlannerContextValue = {
     today,
     minute,
+    categories: data.categories,
+    specialDays: data.specialDays,
+    colorOf: ({ color, subject }) =>
+      color ?? data.categories.find((category) => category.name === subject)?.color ?? "gray",
     toggleItem: (item) => void toggleItem(item),
     openItem: (item) => setDialog({ kind: "item", item }),
+    openNew: (target, span) => setDialog({ kind: "new", day: target, span }),
+    resizeItem: (item, span) =>
+      item.kind === "routine"
+        ? saveRoutineTime(item, span.startMinute, span.durationMinutes)
+        : actions.updateTask(item.id, span),
     placeItem: (item, target, startMinute) => {
-      if (item.kind === "routine") saveRoutineTime(item, startMinute);
+      if (item.kind === "routine") void saveRoutineTime(item, startMinute, markFor(item).durationMinutes);
       else void updateTask(item, { day: target, startMinute });
     },
   };
@@ -167,7 +206,7 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
       <DayView
         day={day}
         items={itemsOn(day)}
-        header={header}
+        header={<>{header}<SpecialDaysStrip day={day} onOpen={() => setDialog({ kind: "specialDays" })} /></>}
         log={
           <DayLog
             key={day}
@@ -189,6 +228,7 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
         <TopBar
           view={view}
           onView={(next) => go({ view: next })}
+          onCategories={() => setDialog({ kind: "categories" })}
           onRoutines={() => setDialog({ kind: "routines" })}
           onSignOut={() => void signOut()}
           quickAdd={<QuickAdd day={taskDay} actions={actions} onPasteList={(text) => setDialog({ kind: "paste", text })} />}
@@ -196,7 +236,11 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
         <div className="grid min-h-0 grid-cols-[290px_minmax(0,1fr)] max-desk:flex max-desk:flex-col">
           <aside className="overflow-y-auto border-r border-line bg-raised px-[18px] py-6 max-desk:contents">
             <div className="max-desk:order-1 max-desk:bg-raised max-desk:px-4 max-desk:py-5">
-              <Leftovers tasks={leftovers(data.tasks, today)} />
+              <WaitingTasks
+                leftovers={leftovers(data.tasks, today)}
+                someday={someday(data.tasks)}
+                onAddSomeday={addSomeday}
+              />
             </div>
             <div className="max-desk:order-3 max-desk:border-t max-desk:border-line max-desk:px-4 max-desk:pb-24">
               <GoalsBox goals={data.goals} day={day} actions={actions} />
@@ -209,7 +253,7 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
       {dialog?.kind === "item" && dialog.item.kind === "task" && (
         <TaskDialog
           key={dialog.item.id}
-          item={dialog.item}
+          initial={editOf(dialog.item, today)}
           onClose={() => setDialog(null)}
           onDelete={() => void deleteTask(dialog.item)}
           onSave={(edit) => {
@@ -222,15 +266,28 @@ export function PlannerApp({ initialStamp }: { initialStamp: number }) {
         <RoutineDayDialog
           key={dialog.item.id}
           item={dialog.item}
+          day={dialog.item.day ?? today}
           onClose={() => setDialog(null)}
           onSkip={() => void skipRoutine(dialog.item)}
           onEditRoutine={() => setDialog({ kind: "routines", id: dialog.item.id })}
-          onSaveTime={(startMinute) => {
+          onSaveTime={(startMinute, durationMinutes) => {
             setDialog(null);
-            saveRoutineTime(dialog.item, startMinute);
+            // Süreye dokunulmadıysa rutinin kendi süresini izlemeye devam eder.
+            const isSameDuration = durationMinutes === dialog.item.durationMinutes;
+            const duration = isSameDuration ? markFor(dialog.item).durationMinutes : durationMinutes;
+            void saveRoutineTime(dialog.item, startMinute, duration);
           }}
         />
       )}
+      {dialog?.kind === "new" && (
+        <TaskDialog
+          initial={newEdit(dialog.day, dialog.span)}
+          onClose={() => setDialog(null)}
+          onSave={(edit) => void addFromDialog(edit)}
+        />
+      )}
+      {dialog?.kind === "categories" && <CategoriesDialog actions={actions} onClose={() => setDialog(null)} />}
+      {dialog?.kind === "specialDays" && <SpecialDaysDialog actions={actions} onClose={() => setDialog(null)} />}
       {dialog?.kind === "routines" && (
         <RoutinesDialog routines={data.routines} actions={actions} initialId={dialog.id} onClose={() => setDialog(null)} />
       )}

@@ -3,11 +3,12 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
-import { DurationSelect, Field, inputClass, SubjectSelect } from "@/components/ui/Field";
+import { DurationSelect, Field, inputClass } from "@/components/ui/Field";
 import { usePlanner } from "@/data/queries";
 import { isDay, relativeDay, type Day } from "@/lib/dates";
 import { markDuplicates, MAX_TITLE_LENGTH, parseList, type TaskDraft } from "@/lib/parse-task";
 import { itemsForDay } from "@/lib/planner";
+import { SubjectSelect } from "./CategoryFields";
 import { usePlannerContext } from "./PlannerContext";
 
 interface PreviewRow {
@@ -18,8 +19,8 @@ interface PreviewRow {
   choice: boolean | null;
 }
 
-function toRows(text: string, day: Day, today: Day): PreviewRow[] {
-  return parseList(text, day, today).map((draft) => ({ draft, hasOwnDay: draft.day !== day, choice: null }));
+function toRows(text: string, day: Day, today: Day, subjects: string[]): PreviewRow[] {
+  return parseList(text, day, today, subjects).map((draft) => ({ draft, hasOwnDay: draft.day !== day, choice: null }));
 }
 
 interface PastePreviewProps {
@@ -31,9 +32,9 @@ interface PastePreviewProps {
 }
 
 export function PastePreview({ text, initialDay, onAdd, onClose }: PastePreviewProps) {
-  const { today } = usePlannerContext();
+  const { today, categories } = usePlannerContext();
   const [day, setDay] = useState(initialDay);
-  const [rows, setRows] = useState(() => toRows(text, initialDay, today));
+  const [rows, setRows] = useState(() => toRows(text, initialDay, today, categories.map((category) => category.name)));
   const [isSaving, setIsSaving] = useState(false);
 
   const safeDay = isDay(day) ? day : initialDay;
@@ -101,7 +102,7 @@ export function PastePreview({ text, initialDay, onAdd, onClose }: PastePreviewP
                     onChange={(durationMinutes) => changeDraft({ durationMinutes })}
                   />
                 </div>
-                <SubjectSelect aria-label="Ders" value={draft.subject} onChange={(subject) => changeDraft({ subject })} />
+                <SubjectSelect aria-label="Kategori" value={draft.subject} onChange={(subject) => changeDraft({ subject })} />
                 {duplicates[i] && <p className="col-span-full col-start-2 text-[13px] text-muted">Zaten var</p>}
                 {row.hasOwnDay && (
                   <p className="col-span-full col-start-2 text-[13px] text-muted">Eklenecek gün: {relativeDay(draft.day, today)}</p>

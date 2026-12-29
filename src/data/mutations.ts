@@ -6,18 +6,25 @@ import { useToast } from "@/components/ui/Toast";
 import type { Day } from "@/lib/dates";
 import type { TaskDraft } from "@/lib/parse-task";
 import { createClient } from "@/lib/supabase/client";
-import { fromGoal, fromLog, fromMark, fromTask, fromTaskPatch } from "./mappers";
-import { applyGoal, applyLog, applyMark, applyTaskPatch, type PlannerData } from "./optimistic";
+import { fromCategory, fromGoal, fromLog, fromMark, fromSpecialDay, fromTask, fromTaskPatch } from "./mappers";
+import {
+  applyGoal, applyLog, applyMark, applySpecialDay, applyTaskPatch, removeCategory, saveCategory, type PlannerData,
+} from "./optimistic";
 import { PLANNER_KEY } from "./queries";
-import type { DayLog, Goal, Routine, RoutineMark, Task } from "./types";
+import type { Category, DayLog, Goal, Routine, RoutineMark, SpecialDay, Task } from "./types";
 
 const SAVE_ERROR = "Kaydedilemedi. İnternetini kontrol edip tekrar dene.";
+
+/** Hızlı eklemeden gelen taslak ya da pencerede doldurulan yeni görev. */
+export type NewTask = Omit<TaskDraft, "day"> &
+  Pick<Task, "day"> &
+  Partial<Pick<Task, "color" | "note" | "checklist" | "isImportant">>;
 
 export type NewRoutine = Omit<Routine, "id" | "startDay" | "endDay">;
 
 /** Her eylem kaydın başarılı olup olmadığını döndürür; hatayı kendisi bildirir. */
 export interface PlannerActions {
-  addTasks: (drafts: TaskDraft[]) => Promise<Task[] | null>;
+  addTasks: (drafts: NewTask[]) => Promise<Task[] | null>;
   updateTask: (id: string, patch: Partial<Omit<Task, "id">>) => Promise<boolean>;
   deleteTasks: (ids: string[]) => Promise<boolean>;
   restoreTask: (task: Task) => Promise<boolean>;
@@ -28,6 +35,10 @@ export interface PlannerActions {
   saveGoal: (goal: Goal) => Promise<boolean>;
   deleteGoal: (id: string) => Promise<boolean>;
   saveLog: (log: DayLog) => Promise<boolean>;
+  saveCategory: (category: Category) => Promise<boolean>;
+  deleteCategory: (id: string) => Promise<boolean>;
+  saveSpecialDay: (special: SpecialDay) => Promise<boolean>;
+  deleteSpecialDay: (id: string) => Promise<boolean>;
 }
 
 type Apply = (data: PlannerData) => PlannerData;
@@ -62,8 +73,10 @@ function createRunner(client: QueryClient, onError: () => void) {
   };
 }
 
-function toNewTasks(drafts: TaskDraft[]): Task[] {
-  return drafts.map((draft) => ({ ...draft, id: crypto.randomUUID(), isImportant: false, doneAt: null }));
+function toNewTasks(drafts: NewTask[]): Task[] {
+  return drafts.map((draft) => ({
+    isImportant: false, color: null, note: "", checklist: [], ...draft, id: crypto.randomUUID(), doneAt: null,
+  }));
 }
 
 /** Aynı anda eklenenler yazıldıkları sırada kalsın diye saatleri birer milisaniye ayrılır. */
@@ -80,6 +93,7 @@ const routineArgs = (id: string, today: Day, routine: NewRoutine) => ({
   p_start_minute: routine.startMinute,
   p_duration_minutes: routine.durationMinutes,
   p_weekdays: routine.weekdays,
+  p_color: routine.color,
 });
 
 const unchanged: Apply = (data) => data;
@@ -117,6 +131,7 @@ export function usePlannerActions(today: Day): PlannerActions {
           start_minute: routine.startMinute,
           duration_minutes: routine.durationMinutes,
           weekdays: routine.weekdays,
+          color: routine.color,
           start_day: today,
         })),
     editRoutine: (id, routine) => run(unchanged, (db) => db.rpc("edit_routine", routineArgs(id, today, routine))),
@@ -129,5 +144,16 @@ export function usePlannerActions(today: Day): PlannerActions {
       ),
     saveLog: (log) =>
       run((data) => applyLog(data, log), (db) => db.from("day_logs").upsert(fromLog(log), { onConflict: "user_id,day" })),
+    saveCategory: (category) =>
+      run((data) => saveCategory(data, category), (db) => db.from("categories").upsert(fromCategory(category))),
+    deleteCategory: (id) =>
+      run((data) => removeCategory(data, id), (db) => db.from("categories").delete().eq("id", id)),
+    saveSpecialDay: (special) =>
+      run((data) => applySpecialDay(data, special), (db) => db.from("special_days").upsert(fromSpecialDay(special))),
+    deleteSpecialDay: (id) =>
+      run(
+        (data) => ({ ...data, specialDays: data.specialDays.filter((special) => special.id !== id) }),
+        (db) => db.from("special_days").delete().eq("id", id),
+      ),
   }), [run, today]);
 }

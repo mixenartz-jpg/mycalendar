@@ -23,7 +23,7 @@ interface QuickAddProps {
 }
 
 export function QuickAdd({ day, actions, onPasteList }: QuickAddProps) {
-  const { today } = usePlannerContext();
+  const { today, categories } = usePlannerContext();
   const toast = useToast();
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,7 +41,7 @@ export function QuickAdd({ day, actions, onPasteList }: QuickAddProps) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const draft = parseTask(text, day, today);
+    const draft = parseTask(text, day, today, categories.map((category) => category.name));
     if (!draft) return;
     setText("");
     const tasks = await actions.addTasks([draft]);

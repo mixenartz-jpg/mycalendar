@@ -1,10 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Star } from "lucide-react";
 import { Check } from "@/components/ui/Check";
 import type { DayItem } from "@/data/types";
 import { dayOfMonth, formatDay, isoWeekday, WEEKDAYS_SHORT, type Day } from "@/lib/dates";
 import { splitByTime } from "@/lib/planner";
+import { occursOn } from "@/lib/special-days";
 import { DEFAULT_START } from "@/lib/timeline";
 import { endDrag, startDrag } from "./drag";
 import { DropList } from "./DropList";
@@ -13,12 +15,12 @@ import { ItemBody, TaskRow } from "./TaskRow";
 import { TimeGrid } from "./TimeGrid";
 
 function UntimedChip({ item }: { item: DayItem }) {
-  const { toggleItem } = usePlannerContext();
+  const { toggleItem, colorOf } = usePlannerContext();
   return (
     <li
       draggable
       title={item.title}
-      data-subject={item.subject}
+      data-color={colorOf(item)}
       onDragStart={(event) => startDrag(event, item)}
       onDragEnd={endDrag}
       className="grid min-h-8 cursor-grab grid-cols-[24px_1fr] items-center gap-1.5 rounded-lg bg-subject-soft px-1.5 text-sm"
@@ -29,6 +31,15 @@ function UntimedChip({ item }: { item: DayItem }) {
   );
 }
 
+function SpecialNames({ titles }: { titles: string[] }) {
+  return titles.map((title) => (
+    <p key={title} title={title} className="mb-1 flex items-center gap-1 px-1 text-sm font-semibold text-accent">
+      <Star size={12} fill="currentColor" className="shrink-0" aria-hidden />
+      <span className="truncate">{title}</span>
+    </p>
+  ));
+}
+
 interface WeekViewProps {
   days: { day: Day; items: DayItem[] }[];
   header: ReactNode;
@@ -36,7 +47,8 @@ interface WeekViewProps {
 }
 
 export function WeekView({ days, header, onOpenDay }: WeekViewProps) {
-  const { today, minute } = usePlannerContext();
+  const { today, minute, specialDays } = usePlannerContext();
+  const specialOn = (day: Day) => specialDays.filter((s) => occursOn(s, day)).map((s) => s.title);
   const split = days.map(({ day, items }) => ({ day, items, ...splitByTime(items) }));
   const hasToday = days.some(({ day }) => day === today);
   const starts = split.flatMap(({ timed }) => timed[0]?.startMinute ?? []);
@@ -63,6 +75,7 @@ export function WeekView({ days, header, onOpenDay }: WeekViewProps) {
                   {dayOfMonth(day)}
                 </span>
               </button>
+              <SpecialNames titles={specialOn(day)} />
               <DropList day={day} className="grid min-h-12 flex-1 content-start gap-1">
                 {untimed.map((item) => <UntimedChip key={`${item.kind}-${item.id}`} item={item} />)}
               </DropList>
@@ -78,6 +91,7 @@ export function WeekView({ days, header, onOpenDay }: WeekViewProps) {
             <button type="button" className={`min-h-11 font-semibold ${day === today ? "text-accent" : ""}`} onClick={() => onOpenDay(day)}>
               {formatDay(day)}
             </button>
+            <SpecialNames titles={specialOn(day)} />
             {untimed.length + timed.length === 0 && <p className="text-muted">Görev yok.</p>}
             <ul className="-mx-2.5">
               {[...timed, ...untimed].map((item) => <TaskRow key={`${item.kind}-${item.id}`} item={item} />)}

@@ -1,17 +1,17 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { ListChecks, NotepadText, Star } from "lucide-react";
 import { Check } from "@/components/ui/Check";
 import type { DayItem } from "@/data/types";
 import { formatDuration, formatMinute } from "@/lib/dates";
 import { splitTitle } from "@/lib/parse-task";
-import type { Subject } from "@/lib/subjects";
+import type { Color, Subject } from "@/lib/subjects";
 import { endDrag, startDrag } from "./drag";
 import { usePlannerContext } from "./PlannerContext";
 
-export function SubjectTag({ subject }: { subject: Subject }) {
+export function SubjectTag({ subject, color }: { subject: Subject; color: Color }) {
   return (
-    <span data-subject={subject} className="inline-flex items-center gap-1.5">
+    <span data-color={color} className="inline-flex items-center gap-1.5">
       <span className="size-[9px] rounded-[3px] bg-subject" aria-hidden />
       {subject}
     </span>
@@ -28,7 +28,7 @@ interface ItemBodyProps {
 }
 
 export function ItemBody({ item, lead, isCompact = false, isNarrow = false }: ItemBodyProps) {
-  const { openItem } = usePlannerContext();
+  const { openItem, colorOf } = usePlannerContext();
   const { main, rest } = splitTitle(item.title);
   return (
     <button type="button" className="min-w-0 text-left" onClick={() => openItem(item)}>
@@ -46,8 +46,15 @@ export function ItemBody({ item, lead, isCompact = false, isNarrow = false }: It
       {!isCompact && (
         <span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
           {lead && <span className="tabular-nums">{lead}</span>}
-          {!isNarrow && <SubjectTag subject={item.subject} />}
+          {!isNarrow && <SubjectTag subject={item.subject} color={colorOf(item)} />}
           {!isNarrow && item.isRoutine && <span>Rutin</span>}
+          {item.checklist.length > 0 && (
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <ListChecks size={14} aria-label="Maddeler" />
+              {item.checklist.filter((entry) => entry.done).length}/{item.checklist.length}
+            </span>
+          )}
+          {!isNarrow && item.note && <NotepadText size={14} aria-label="Notu var" className="self-center" />}
         </span>
       )}
     </button>

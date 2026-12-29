@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut, Tag } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/Button";
 import { addDays, addMonths, formatDay, formatMonth, formatWeek, type Day } from "@/lib/dates";
 import { VIEWS, type View } from "./useLocation";
@@ -13,10 +13,11 @@ interface TopBarProps {
   quickAdd: ReactNode;
   onView: (view: View) => void;
   onRoutines: () => void;
+  onCategories: () => void;
   onSignOut: () => void;
 }
 
-export function TopBar({ view, quickAdd, onView, onRoutines, onSignOut }: TopBarProps) {
+export function TopBar({ view, quickAdd, onView, onRoutines, onCategories, onSignOut }: TopBarProps) {
   return (
     <header className="z-20 flex items-center gap-4 border-b border-line bg-bg px-6 py-3.5 max-desk:sticky max-desk:top-0 max-desk:flex-wrap max-desk:gap-2 max-desk:px-4 max-desk:py-3">
       {quickAdd}
@@ -37,6 +38,7 @@ export function TopBar({ view, quickAdd, onView, onRoutines, onSignOut }: TopBar
             </button>
           ))}
         </div>
+        <IconButton aria-label="Kategoriler ve renkler" onClick={onCategories}><Tag size={18} aria-hidden /></IconButton>
         <IconButton aria-label="Çıkış yap" onClick={onSignOut}><LogOut size={18} aria-hidden /></IconButton>
       </div>
     </header>

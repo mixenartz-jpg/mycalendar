@@ -43,14 +43,19 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Ders renkleri. Yanında dersin adı da yazar, renk tek başına bilgi taşımaz. */
-[data-subject] { --subject: oklch(52% 0.02 264); --subject-soft: oklch(95% 0.006 264); }
-[data-subject="Matematik"] { --subject: oklch(54% 0.19 330); --subject-soft: oklch(95% 0.03 330); }
-[data-subject="Geometri"] { --subject: oklch(53% 0.18 300); --subject-soft: oklch(95% 0.03 300); }
-[data-subject="Fizik"] { --subject: oklch(52% 0.1 190); --subject-soft: oklch(94.5% 0.035 190); }
-[data-subject="Kimya"] { --subject: oklch(52% 0.13 145); --subject-soft: oklch(95% 0.04 145); }
-[data-subject="Biyoloji"] { --subject: oklch(54% 0.18 25); --subject-soft: oklch(95% 0.03 25); }
-[data-subject="Türkçe"] { --subject: oklch(55% 0.12 65); --subject-soft: oklch(95.5% 0.045 75); }
+/* Görev renkleri. Yanında kategorinin adı da yazar, renk tek başına bilgi taşımaz. */
+[data-color="gray"] { --subject: oklch(52% 0.02 264); --subject-soft: oklch(95% 0.006 264); }
+[data-color="red"] { --subject: oklch(54% 0.18 25); --subject-soft: oklch(95% 0.03 25); }
+[data-color="orange"] { --subject: oklch(56% 0.14 55); --subject-soft: oklch(95.5% 0.04 55); }
+[data-color="yellow"] { --subject: oklch(58% 0.115 92); --subject-soft: oklch(95.5% 0.06 92); }
+[data-color="lime"] { --subject: oklch(55% 0.13 122); --subject-soft: oklch(95.5% 0.06 122); }
+[data-color="green"] { --subject: oklch(52% 0.13 150); --subject-soft: oklch(95% 0.04 150); }
+[data-color="teal"] { --subject: oklch(52% 0.1 190); --subject-soft: oklch(94.5% 0.035 190); }
+[data-color="sky"] { --subject: oklch(55% 0.12 230); --subject-soft: oklch(95% 0.03 230); }
+[data-color="blue"] { --subject: oklch(52% 0.19 258); --subject-soft: oklch(94.5% 0.03 258); }
+[data-color="indigo"] { --subject: oklch(50% 0.2 282); --subject-soft: oklch(94.5% 0.032 282); }
+[data-color="purple"] { --subject: oklch(53% 0.19 308); --subject-soft: oklch(95% 0.03 308); }
+[data-color="pink"] { --subject: oklch(55% 0.2 345); --subject-soft: oklch(95% 0.03 345); }
 
 body {
   background: var(--bg);

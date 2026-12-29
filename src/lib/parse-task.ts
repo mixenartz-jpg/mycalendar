@@ -1,6 +1,6 @@
 import type { DayItem } from "@/data/types";
 import { addDays, MINUTES_IN_DAY, type Day } from "./dates";
-import { guessSubject, type Subject } from "./subjects";
+import { DEFAULT_SUBJECT, DEFAULT_SUBJECTS, guessSubject, type Subject } from "./subjects";
 
 export interface TaskDraft {
   title: string;
@@ -51,7 +51,12 @@ function takeTime(text: string): { rest: string; minute: number | null } {
 }
 
 /** Tek satırı göreve çevirir. Süre saatten önce ayrılır ki "1.5 saat" saat sanılmasın. */
-export function parseTask(line: string, openDay: Day, today: Day): TaskDraft | null {
+export function parseTask(
+  line: string,
+  openDay: Day,
+  today: Day,
+  subjects: readonly Subject[] = DEFAULT_SUBJECTS,
+): TaskDraft | null {
   const text = collapse(line);
   if (!text) return null;
 
@@ -68,7 +73,7 @@ export function parseTask(line: string, openDay: Day, today: Day): TaskDraft | n
       day: openDay,
       startMinute: null,
       durationMinutes: null,
-      subject: "Kişisel",
+      subject: DEFAULT_SUBJECT,
       isRoutine: false,
     };
   }
@@ -77,7 +82,7 @@ export function parseTask(line: string, openDay: Day, today: Day): TaskDraft | n
     day,
     startMinute: time.minute,
     durationMinutes: duration.minutes,
-    subject: guessSubject(title),
+    subject: guessSubject(title, subjects),
     isRoutine: ROUTINE_PREFIX.test(lower(title)),
   };
 }
@@ -88,7 +93,12 @@ function durationOnly(line: string): number | null {
   return minutes !== null && !rest.trim() ? minutes : null;
 }
 
-export function parseList(text: string, openDay: Day, today: Day): TaskDraft[] {
+export function parseList(
+  text: string,
+  openDay: Day,
+  today: Day,
+  subjects: readonly Subject[] = DEFAULT_SUBJECTS,
+): TaskDraft[] {
   return text.split(/\r\n|\r|\n/).reduce<TaskDraft[]>((drafts, rawLine) => {
     const line = rawLine.replace(BULLET, "");
     const minutes = durationOnly(line);
@@ -96,7 +106,7 @@ export function parseList(text: string, openDay: Day, today: Day): TaskDraft[] {
     if (minutes !== null && previous && previous.durationMinutes === null) {
       return [...drafts.slice(0, -1), { ...previous, durationMinutes: minutes }];
     }
-    const draft = parseTask(line, openDay, today);
+    const draft = parseTask(line, openDay, today, subjects);
     return draft ? [...drafts, draft] : drafts;
   }, []);
 }

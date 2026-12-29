@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { monthStart, weekStart, type Day } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
-import { toGoal, toLog, toMark, toRoutine, toTask } from "./mappers";
+import { toCategory, toGoal, toLog, toMark, toRoutine, toSpecialDay, toTask } from "./mappers";
 import { EMPTY_PLANNER, type PlannerData } from "./optimistic";
 
 export const PLANNER_KEY = ["planner"] as const;
@@ -20,10 +20,10 @@ function unwrap<T>(result: { data: T[] | null; error: unknown }): T[] {
 
 async function fetchPlanner({ from, to }: DayRange, today: Day): Promise<PlannerData> {
   const db = createClient();
-  const [tasks, routines, marks, goals, logs] = await Promise.all([
-    // Görünen günler ve ayrıca Kalanlar: geçmişteki yapılmamış görevler.
+  const [tasks, routines, marks, goals, logs, categories, specialDays] = await Promise.all([
+    // Görünen günler, Kalanlar (geçmişte yapılmamış) ve Bir ara (günü yok).
     db.from("tasks").select("*")
-      .or(`and(day.gte.${from},day.lte.${to}),and(day.lt.${today},done_at.is.null,is_routine.is.false)`)
+      .or(`and(day.gte.${from},day.lte.${to}),and(day.lt.${today},done_at.is.null,is_routine.is.false),and(day.is.null,done_at.is.null)`)
       .order("created_at"),
     db.from("routines").select("*").order("created_at"),
     db.from("routine_marks").select("*").gte("day", from).lte("day", to),
@@ -31,6 +31,8 @@ async function fetchPlanner({ from, to }: DayRange, today: Day): Promise<Planner
       .gte("period_start", weekStart(monthStart(from))).lte("period_start", to)
       .order("created_at"),
     db.from("day_logs").select("*").gte("day", from).lte("day", to),
+    db.from("categories").select("*").order("position").order("created_at"),
+    db.from("special_days").select("*").order("day"),
   ]);
   return {
     tasks: unwrap(tasks).map(toTask),
@@ -38,6 +40,8 @@ async function fetchPlanner({ from, to }: DayRange, today: Day): Promise<Planner
     marks: unwrap(marks).map(toMark),
     goals: unwrap(goals).map(toGoal),
     logs: unwrap(logs).map(toLog),
+    categories: unwrap(categories).map(toCategory),
+    specialDays: unwrap(specialDays).map(toSpecialDay),
   };
 }
 

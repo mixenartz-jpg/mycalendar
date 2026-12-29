@@ -41,6 +41,35 @@ begin
     then raise exception 'TEST: geçmişi olmayan rutin silinmedi'; end if;
 end $$;
 
+-- Kategoriler, Bir ara ve önemli günler
+insert into public.special_days (title, day, is_yearly) values ('A doğum günü', '2027-01-04', true);
+do $$
+declare touched int;
+begin
+  if (select count(*) from public.categories) <> 12 then raise exception 'TEST: hazır kategoriler gelmedi'; end if;
+  insert into public.categories (name, color) values ('Gitar', 'red');
+  insert into public.tasks (title, day, subject, checklist) values ('Akor çalış', null, 'Gitar', '[{"text":"Am","done":false}]');
+  update public.categories set name = 'Müzik' where name = 'Gitar';
+  if not exists (select 1 from public.tasks where title = 'Akor çalış' and subject = 'Müzik')
+    then raise exception 'TEST: kategori adı göreve yansımadı'; end if;
+  delete from public.categories where name = 'Müzik';
+  if not exists (select 1 from public.tasks where title = 'Akor çalış' and subject = 'Kişisel')
+    then raise exception 'TEST: silinen kategorinin görevi Kişisel olmadı'; end if;
+  delete from public.categories where name = 'Kişisel';
+  get diagnostics touched = row_count;
+  if touched <> 0 then raise exception 'TEST: Kişisel silindi'; end if;
+  begin
+    update public.categories set name = 'x' where name = 'Kişisel';
+    raise exception using errcode = 'P0003', message = 'TEST: Kişisel adı değişti';
+  exception when raise_exception then null;
+  end;
+  begin
+    insert into public.tasks (title, day, start_minute) values ('x', null, 600);
+    raise exception 'TEST: Bir ara görevi saat aldı';
+  exception when check_violation then null;
+  end;
+end $$;
+
 -- B kullanıcısı
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}';
 
@@ -49,7 +78,8 @@ declare touched int;
 begin
   if exists (select 1 from public.tasks) or exists (select 1 from public.routines)
     or exists (select 1 from public.routine_marks) or exists (select 1 from public.goals)
-    or exists (select 1 from public.day_logs)
+    or exists (select 1 from public.day_logs) or exists (select 1 from public.special_days)
+    or exists (select 1 from public.categories where user_id <> auth.uid())
     then raise exception 'TEST: B, A''nın verisini görüyor'; end if;
 
   update public.tasks set title = 'B değiştirdi';
@@ -80,7 +110,7 @@ set local role anon;
 do $$
 declare t text;
 begin
-  foreach t in array array['tasks', 'routines', 'routine_marks', 'goals', 'day_logs'] loop
+  foreach t in array array['tasks', 'routines', 'routine_marks', 'goals', 'day_logs', 'categories', 'special_days'] loop
     begin
       execute format('select 1 from public.%I limit 1', t);
       raise exception 'TEST: girişsiz istek % tablosunu okudu', t;
@@ -88,6 +118,10 @@ begin
     end;
   end loop;
 end $$;
+
+-- Hesap silinince verisi de sorunsuz silinir.
+reset role;
+delete from auth.users where id = '00000000-0000-4000-8000-00000000000a';
 
 rollback;
 select 'tamam' as sonuc;

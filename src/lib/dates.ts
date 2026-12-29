@@ -49,6 +49,10 @@ export function addDays(day: Day, n: number): Day {
   return fromUtc(new Date(toUtc(day).getTime() + n * DAY_MS));
 }
 
+export function daysBetween(from: Day, to: Day): number {
+  return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS);
+}
+
 /** 1 = Pazartesi … 7 = Pazar */
 export function isoWeekday(day: Day): number {
   return toUtc(day).getUTCDay() || 7;

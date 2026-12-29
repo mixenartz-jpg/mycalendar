@@ -12,6 +12,9 @@ export function taskToItem(task: Task): DayItem {
     subject: task.subject,
     isImportant: task.isImportant,
     isRoutine: task.isRoutine,
+    color: task.color,
+    note: task.note,
+    checklist: task.checklist,
     done: task.doneAt !== null,
   };
 }
@@ -31,10 +34,13 @@ function routineToItem(routine: Routine, day: Day, mark: RoutineMark | undefined
     day,
     title: routine.title,
     startMinute: mark?.hasTimeOverride ? mark.startMinute : routine.startMinute,
-    durationMinutes: routine.durationMinutes,
+    durationMinutes: mark?.durationMinutes ?? routine.durationMinutes,
     subject: routine.subject,
     isImportant: false,
     isRoutine: true,
+    color: routine.color,
+    note: "",
+    checklist: [],
     done: mark?.done ?? false,
   };
 }
@@ -55,8 +61,13 @@ export function itemsForDay(day: Day, tasks: Task[], routines: Routine[], marks:
 /** Günü geçmiş ve yapılmamış görevler, eskiden yeniye. */
 export function leftovers(tasks: Task[], today: Day): Task[] {
   return tasks
-    .filter((task) => task.day < today && task.doneAt === null && !task.isRoutine)
-    .sort((a, b) => a.day.localeCompare(b.day));
+    .filter((task) => task.day !== null && task.day < today && task.doneAt === null && !task.isRoutine)
+    .sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""));
+}
+
+/** Günü belli olmayan, yapılmamış görevler. */
+export function someday(tasks: Task[]): Task[] {
+  return tasks.filter((task) => task.day === null && task.doneAt === null);
 }
 
 export function splitByTime(items: DayItem[]): { untimed: DayItem[]; timed: DayItem[] } {

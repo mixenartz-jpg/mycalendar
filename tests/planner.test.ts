@@ -1,17 +1,17 @@
 import { describe, expect, test } from "vitest";
 import type { Routine, RoutineMark, Task } from "@/data/types";
-import { itemsForDay, leftovers, splitByTime } from "@/lib/planner";
+import { itemsForDay, leftovers, someday, splitByTime } from "@/lib/planner";
 
 const task = (patch: Partial<Task>): Task => ({
   id: "t", title: "Görev", day: "2026-12-29", startMinute: null, durationMinutes: null,
-  subject: "Kişisel", isImportant: false, isRoutine: false, doneAt: null, ...patch,
+  subject: "Kişisel", isImportant: false, isRoutine: false, doneAt: null, color: null, note: "", checklist: [], ...patch,
 });
 const routine: Routine = {
   id: "r", title: "Paragraf", subject: "Türkçe", startMinute: 600, durationMinutes: 30,
-  weekdays: [1, 3, 5], startDay: "2026-12-28", endDay: "2027-01-01",
+  weekdays: [1, 3, 5], startDay: "2026-12-28", endDay: "2027-01-01", color: null,
 };
 const mark = (patch: Partial<RoutineMark>): RoutineMark => ({
-  routineId: "r", day: "2026-12-30", done: false, skipped: false, hasTimeOverride: false, startMinute: null, ...patch,
+  routineId: "r", day: "2026-12-30", done: false, skipped: false, hasTimeOverride: false, startMinute: null, durationMinutes: null, ...patch,
 });
 
 describe("Kalanlar", () => {
@@ -21,10 +21,16 @@ describe("Kalanlar", () => {
       task({ id: "eski", day: "2026-12-20" }),
       task({ id: "bugun" }),
       task({ id: "bitmis", day: "2026-12-28", doneAt: "2026-12-28T10:00:00Z" }),
+      task({ id: "bir-ara", day: null }),
       task({ id: "rutin", day: "2026-12-28", isRoutine: true }),
     ];
     expect(leftovers(tasks, "2026-12-29").map((t) => t.id)).toEqual(["eski", "dun"]);
   });
+});
+
+test("Bir ara: yalnız günü olmayan ve yapılmamış görevler", () => {
+  const tasks = [task({}), task({ id: "izle", day: null }), task({ id: "bitti", day: null, doneAt: "x" })];
+  expect(someday(tasks).map((t) => t.id)).toEqual(["izle"]);
 });
 
 describe("rutinler", () => {
@@ -46,6 +52,7 @@ describe("rutinler", () => {
     expect(on("2026-12-30")[0].startMinute).toBe(600);
     expect(on("2026-12-30", [mark({ hasTimeOverride: true })])[0].startMinute).toBeNull();
     expect(on("2026-12-30", [mark({ hasTimeOverride: true, startMinute: 0 })])[0].startMinute).toBe(0);
+    expect(on("2026-12-30", [mark({ durationMinutes: 75 })])[0].durationMinutes).toBe(75);
   });
 });
 

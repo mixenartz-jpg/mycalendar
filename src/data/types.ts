@@ -1,10 +1,31 @@
 import type { Day } from "@/lib/dates";
-import type { Subject } from "@/lib/subjects";
+import type { Color, Subject } from "@/lib/subjects";
+
+export interface ChecklistItem {
+  text: string;
+  done: boolean;
+}
+
+export interface Category {
+  id: string;
+  name: Subject;
+  color: Color;
+  position: number;
+}
+
+/** Sınav, doğum günü gibi geri sayılan gün. */
+export interface SpecialDay {
+  id: string;
+  title: string;
+  day: Day;
+  isYearly: boolean;
+}
 
 export interface Task {
   id: string;
   title: string;
-  day: Day;
+  /** null → günü belli değil, Bir ara'da bekler. */
+  day: Day | null;
   /** Gece yarısından itibaren dakika. null → saatsiz görev. */
   startMinute: number | null;
   durationMinutes: number | null;
@@ -12,6 +33,10 @@ export interface Task {
   isImportant: boolean;
   /** Koç listesinden gelen "Rutin | ..." görevi; Kalanlar'a düşmez. */
   isRoutine: boolean;
+  /** null → kategorinin rengi. */
+  color: Color | null;
+  note: string;
+  checklist: ChecklistItem[];
   doneAt: string | null;
 }
 
@@ -19,6 +44,7 @@ export interface Routine {
   id: string;
   title: string;
   subject: Subject;
+  color: Color | null;
   startMinute: number | null;
   durationMinutes: number | null;
   /** 1 = Pazartesi … 7 = Pazar */
@@ -36,6 +62,8 @@ export interface RoutineMark {
   skipped: boolean;
   hasTimeOverride: boolean;
   startMinute: number | null;
+  /** null → rutinin kendi süresi. */
+  durationMinutes: number | null;
 }
 
 export interface Goal {
@@ -61,12 +89,15 @@ export interface DayLog {
 export interface DayItem {
   kind: "task" | "routine";
   id: string;
-  day: Day;
+  day: Day | null;
   title: string;
   startMinute: number | null;
   durationMinutes: number | null;
   subject: Subject;
   isImportant: boolean;
   isRoutine: boolean;
+  color: Color | null;
+  note: string;
+  checklist: ChecklistItem[];
   done: boolean;
 }

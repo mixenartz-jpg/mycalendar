@@ -3,19 +3,20 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
-import { DurationSelect, Field, inputClass, SubjectSelect } from "@/components/ui/Field";
+import { DurationSelect, Field, inputClass } from "@/components/ui/Field";
 import type { NewRoutine, PlannerActions } from "@/data/mutations";
 import type { Routine } from "@/data/types";
 import { formatDuration, formatMinute, WEEKDAYS_SHORT } from "@/lib/dates";
-import { guessSubject } from "@/lib/subjects";
+import { DEFAULT_SUBJECT, guessSubject } from "@/lib/subjects";
 import { MAX_TITLE_LENGTH } from "@/lib/parse-task";
+import { ColorPicker, SubjectSelect } from "./CategoryFields";
 import { usePlannerContext } from "./PlannerContext";
 import { fromMinute, toMinute } from "./TaskDialog";
 import { SubjectTag } from "./TaskRow";
 
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 const EMPTY: NewRoutine = {
-  title: "", subject: "Kişisel", startMinute: null, durationMinutes: null, weekdays: EVERY_DAY,
+  title: "", subject: DEFAULT_SUBJECT, color: null, startMinute: null, durationMinutes: null, weekdays: EVERY_DAY,
 };
 
 function describeDays(weekdays: number[]): string {
@@ -63,6 +64,7 @@ interface RoutineFormProps {
 }
 
 function RoutineForm({ initial, isNew, onSave, onRemove, onCancel }: RoutineFormProps) {
+  const { categories, colorOf } = usePlannerContext();
   const [routine, setRoutine] = useState(initial);
   const [isSubjectChosen, setIsSubjectChosen] = useState(!isNew);
   const [isSaving, setIsSaving] = useState(false);
@@ -85,10 +87,10 @@ function RoutineForm({ initial, isNew, onSave, onRemove, onCancel }: RoutineForm
           value={routine.title}
           maxLength={MAX_TITLE_LENGTH}
           required
-          placeholder="Paragraf çözümü"
+          placeholder="Spor, kitap okuma"
           onChange={(event) => {
             const title = event.target.value;
-            change(isSubjectChosen ? { title } : { title, subject: guessSubject(title) });
+            change(isSubjectChosen ? { title } : { title, subject: guessSubject(title, categories.map((category) => category.name)) });
           }}
         />
       </Field>
@@ -106,7 +108,7 @@ function RoutineForm({ initial, isNew, onSave, onRemove, onCancel }: RoutineForm
         <Field label="Süre">
           <DurationSelect value={routine.durationMinutes} onChange={(durationMinutes) => change({ durationMinutes })} />
         </Field>
-        <Field label="Ders">
+        <Field label="Kategori">
           <SubjectSelect
             value={routine.subject}
             onChange={(subject) => {
@@ -116,6 +118,11 @@ function RoutineForm({ initial, isNew, onSave, onRemove, onCancel }: RoutineForm
           />
         </Field>
       </div>
+      <ColorPicker
+        value={routine.color}
+        inherited={colorOf({ color: null, subject: routine.subject })}
+        onChange={(color) => change({ color })}
+      />
       {!isNew && <p className="text-sm text-muted">Değişiklik bugünden itibaren geçerli olur, geçmiş günler aynı kalır.</p>}
       <DialogFooter>
         {!isNew && <Button variant="danger" className="mr-auto" onClick={onRemove}>Rutini kaldır</Button>}
@@ -132,6 +139,7 @@ function RoutineList({ routines, onOpen, onNew, onClose }: {
   onNew: () => void;
   onClose: () => void;
 }) {
+  const { colorOf } = usePlannerContext();
   return (
     <>
       {routines.length === 0 && (
@@ -150,7 +158,7 @@ function RoutineList({ routines, onOpen, onNew, onClose }: {
                 <span>{describeDays(routine.weekdays)}</span>
                 {routine.startMinute !== null && <span>{formatMinute(routine.startMinute)}</span>}
                 {routine.durationMinutes && <span>{formatDuration(routine.durationMinutes)}</span>}
-                <SubjectTag subject={routine.subject} />
+                <SubjectTag subject={routine.subject} color={colorOf(routine)} />
               </span>
             </button>
           </li>

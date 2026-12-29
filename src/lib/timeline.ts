@@ -69,3 +69,30 @@ export function snapMinute(rawMinute: number, durationMinutes: number | null, st
   const snapped = Math.round(rawMinute / SNAP) * SNAP;
   return Math.max(startMinute, Math.min(snapped, Math.floor(latest / SNAP) * SNAP));
 }
+
+export interface TimeSpan {
+  startMinute: number;
+  durationMinutes: number;
+}
+
+const snap = (minute: number): number => Math.round(minute / SNAP) * SNAP;
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(value, max));
+
+/** Alt kenar çekilince: başlangıç aynı, bitiş değişir. */
+export function resizeEnd(startMinute: number, rawEnd: number): TimeSpan {
+  const end = clamp(snap(rawEnd), startMinute + SNAP, MINUTES_IN_DAY);
+  return { startMinute, durationMinutes: end - startMinute };
+}
+
+/** Üst kenar çekilince: bitiş aynı, başlangıç değişir. */
+export function resizeStart(endMinute: number, rawStart: number, gridStartMinute: number): TimeSpan {
+  const start = clamp(snap(rawStart), gridStartMinute, Math.min(endMinute, MINUTES_IN_DAY) - SNAP);
+  return { startMinute: start, durationMinutes: endMinute - start };
+}
+
+/** Boş yerde basılan ve bırakılan nokta arası. */
+export function spanBetween(a: number, b: number, gridStartMinute: number): TimeSpan {
+  const start = clamp(Math.floor(Math.min(a, b) / SNAP) * SNAP, gridStartMinute, MINUTES_IN_DAY - SNAP);
+  const end = clamp(snap(Math.max(a, b)), start + SNAP, MINUTES_IN_DAY);
+  return { startMinute: start, durationMinutes: end - start };
+}

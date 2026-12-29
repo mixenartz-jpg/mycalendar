@@ -1,14 +1,19 @@
 /** Veritabanı şeması. Kaynak: supabase/migrations. Şema değişince burası da güncellenir. */
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
 interface TaskRow {
   id: string;
   user_id: string;
   title: string;
-  day: string;
+  day: string | null;
   start_minute: number | null;
   duration_minutes: number | null;
   subject: string;
   is_important: boolean;
   is_routine: boolean;
+  color: string | null;
+  note: string;
+  checklist: Json;
   done_at: string | null;
   created_at: string;
 }
@@ -21,6 +26,7 @@ interface RoutineRow {
   start_minute: number | null;
   duration_minutes: number | null;
   weekdays: number[];
+  color: string | null;
   start_day: string;
   end_day: string | null;
   created_at: string;
@@ -34,6 +40,7 @@ interface RoutineMarkRow {
   skipped: boolean;
   has_time_override: boolean;
   start_minute: number | null;
+  duration_minutes: number | null;
 }
 
 interface GoalRow {
@@ -46,6 +53,24 @@ interface GoalRow {
   progress: number;
   step: number;
   done_at: string | null;
+  created_at: string;
+}
+
+interface CategoryRow {
+  id: string;
+  user_id: string;
+  name: string;
+  color: string;
+  position: number;
+  created_at: string;
+}
+
+interface SpecialDayRow {
+  id: string;
+  user_id: string;
+  title: string;
+  day: string;
+  is_yearly: boolean;
   created_at: string;
 }
 
@@ -77,6 +102,8 @@ export type Database = {
       routine_marks: Table<RoutineMarkRow, "routine_id" | "day">;
       goals: Table<GoalRow, "period" | "period_start" | "title">;
       day_logs: Table<DayLogRow, "day">;
+      categories: Table<CategoryRow, "name">;
+      special_days: Table<SpecialDayRow, "title" | "day">;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -89,6 +116,7 @@ export type Database = {
           p_start_minute: number | null;
           p_duration_minutes: number | null;
           p_weekdays: number[];
+          p_color: string | null;
         };
         Returns: string;
       };
