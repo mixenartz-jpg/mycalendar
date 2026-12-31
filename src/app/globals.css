@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* KeroYKS teması: beyaz zemin, tek güçlü renk kobalt. Koyu tema yok. */
+/* KeroYKS teması: beyaz zemin, tek güçlü renk kobalt. Koyusu aşağıda. */
 :root {
   color-scheme: light;
   --bg: oklch(100% 0 0);
@@ -16,6 +16,29 @@
   --line-strong: oklch(72% 0.016 264);
   --danger: oklch(51% 0.19 25);
   --danger-soft: oklch(95% 0.03 25);
+  /* Dolu düğme ve işaretlerin üstündeki yazı. */
+  --on-accent: oklch(100% 0 0);
+  --popup: var(--bg);
+}
+
+/* Koyu tema: siyah zemin, kobaltın açığı. Yüzeyler gölgeyle değil parlaklıkla ayrılır. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: oklch(13% 0.006 264);
+  --raised: oklch(18% 0.01 264);
+  --hover: oklch(25% 0.014 264);
+  --ink: oklch(95% 0.005 264);
+  --muted: oklch(76% 0.014 264);
+  --faint: oklch(66% 0.016 264);
+  --accent: oklch(73% 0.14 264);
+  --accent-strong: oklch(81% 0.1 264);
+  --accent-soft: oklch(27% 0.07 264);
+  --line: oklch(27% 0.012 264);
+  --line-strong: oklch(47% 0.018 264);
+  --danger: oklch(74% 0.15 25);
+  --danger-soft: oklch(27% 0.07 25);
+  --on-accent: oklch(16% 0.03 264);
+  --popup: oklch(17% 0.01 264);
 }
 
 @theme inline {
@@ -32,6 +55,8 @@
   --color-line-strong: var(--line-strong);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-on-accent: var(--on-accent);
+  --color-popup: var(--popup);
   --color-subject: var(--subject);
   --color-subject-soft: var(--subject-soft);
 
@@ -57,6 +82,21 @@
 [data-color="purple"] { --subject: oklch(53% 0.19 308); --subject-soft: oklch(95% 0.03 308); }
 [data-color="pink"] { --subject: oklch(55% 0.2 345); --subject-soft: oklch(95% 0.03 345); }
 
+[data-theme="dark"] {
+  [data-color="gray"] { --subject: oklch(74% 0.015 264); --subject-soft: oklch(27% 0.012 264); }
+  [data-color="red"] { --subject: oklch(74% 0.15 25); --subject-soft: oklch(27% 0.06 25); }
+  [data-color="orange"] { --subject: oklch(74% 0.13 55); --subject-soft: oklch(27% 0.055 55); }
+  [data-color="yellow"] { --subject: oklch(74% 0.12 92); --subject-soft: oklch(27% 0.05 92); }
+  [data-color="lime"] { --subject: oklch(74% 0.14 122); --subject-soft: oklch(27% 0.055 122); }
+  [data-color="green"] { --subject: oklch(74% 0.14 150); --subject-soft: oklch(27% 0.055 150); }
+  [data-color="teal"] { --subject: oklch(74% 0.1 190); --subject-soft: oklch(27% 0.045 190); }
+  [data-color="sky"] { --subject: oklch(74% 0.11 230); --subject-soft: oklch(27% 0.05 230); }
+  [data-color="blue"] { --subject: oklch(74% 0.14 258); --subject-soft: oklch(27% 0.07 258); }
+  [data-color="indigo"] { --subject: oklch(74% 0.14 282); --subject-soft: oklch(27% 0.075 282); }
+  [data-color="purple"] { --subject: oklch(74% 0.14 308); --subject-soft: oklch(27% 0.07 308); }
+  [data-color="pink"] { --subject: oklch(74% 0.15 345); --subject-soft: oklch(27% 0.065 345); }
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
@@ -68,11 +108,11 @@ body {
 
 @layer base {
   button:not(:disabled) { cursor: pointer; }
-  ::selection { background: var(--accent); color: white; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 
-dialog::backdrop { background: oklch(19% 0.03 264 / 0.45); }
+dialog::backdrop { background: oklch(10% 0.03 264 / 0.55); }
 dialog[open] { animation: dialog-in 200ms var(--ease-out-expo); }
 @keyframes dialog-in {
   from { opacity: 0; transform: translateY(8px); }

@@ -1,21 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { Goal } from "@/data/types";
-import { bumpGoal, goalsFor, withProgress } from "@/lib/planner";
+import { bumpGoal, withProgress } from "@/lib/planner";
 
 const now = new Date("2026-12-29T10:00:00Z");
 const goal = (patch: Partial<Goal>): Goal => ({
   id: "g", period: "week", periodStart: "2026-12-28", title: "Paragraf", target: 300, progress: 0, step: 10, doneAt: null, ...patch,
-});
-
-test("yalnız o haftanın ve ayın hedefleri görünür", () => {
-  const goals = [
-    goal({ id: "bu-hafta" }), goal({ id: "gecen-hafta", periodStart: "2026-12-21" }),
-    goal({ id: "bu-ay", period: "month", periodStart: "2026-12-01" }),
-    goal({ id: "gelecek-ay", period: "month", periodStart: "2027-01-01" }),
-  ];
-  const { week, month } = goalsFor(goals, "2026-12-29");
-  expect(week.map((g) => g.id)).toEqual(["bu-hafta"]);
-  expect(month.map((g) => g.id)).toEqual(["bu-ay"]);
 });
 
 describe("hedef ilerlemesi", () => {

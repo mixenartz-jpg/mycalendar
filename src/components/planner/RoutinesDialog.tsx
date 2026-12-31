@@ -27,7 +27,7 @@ function describeDays(weekdays: number[]): string {
 function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (value: number[]) => void }) {
   const chip = (isOn: boolean) =>
     `min-h-9 rounded-lg border px-2.5 text-sm font-medium transition-colors duration-150 max-desk:min-h-11 ${
-      isOn ? "border-accent bg-accent text-white" : "border-line-strong hover:border-accent"
+      isOn ? "border-accent bg-accent text-on-accent" : "border-line-strong hover:border-accent"
     }`;
   return (
     <fieldset>

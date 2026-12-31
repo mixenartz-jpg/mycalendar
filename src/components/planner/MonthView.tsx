@@ -29,7 +29,7 @@ function DayCell({ day, items, isOutside, onOpen }: { day: Day; items: DayItem[]
         isOutside ? "bg-raised text-muted" : ""
       }`}
     >
-      <span className={`grid h-6 min-w-6 shrink-0 place-items-center self-start rounded-full px-1 font-medium tabular-nums max-desk:self-center ${day === today ? "bg-accent text-white" : ""}`}>
+      <span className={`grid h-6 min-w-6 shrink-0 place-items-center self-start rounded-full px-1 font-medium tabular-nums max-desk:self-center ${day === today ? "bg-accent text-on-accent" : ""}`}>
         {dayOfMonth(day)}
       </span>
       {special.map((s) => (

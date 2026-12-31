@@ -133,7 +133,7 @@ function Block({ placed, startMinute, isNarrow }: { placed: Placed; startMinute:
       <ItemBody item={item} lead={timeRange(item)} isCompact={isCompact} isNarrow={isNarrow} />
       {handle("end")}
       {resized && (
-        <span className="pointer-events-none absolute right-1.5 bottom-1 rounded-md bg-ink px-1.5 text-[13px] font-semibold text-white tabular-nums">
+        <span className="pointer-events-none absolute right-1.5 bottom-1 rounded-md bg-ink px-1.5 text-[13px] font-semibold text-bg tabular-nums">
           {spanText(resized)}
         </span>
       )}

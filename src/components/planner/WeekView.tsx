@@ -71,7 +71,7 @@ export function WeekView({ days, header, onOpenDay }: WeekViewProps) {
                 className="mb-1 flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors duration-150 hover:bg-hover"
               >
                 <span className="text-muted">{WEEKDAYS_SHORT[isoWeekday(day) - 1]}</span>
-                <span className={`grid min-w-7 place-items-center rounded-full px-1 py-0.5 tabular-nums ${day === today ? "bg-accent text-white" : ""}`}>
+                <span className={`grid min-w-7 place-items-center rounded-full px-1 py-0.5 tabular-nums ${day === today ? "bg-accent text-on-accent" : ""}`}>
                   {dayOfMonth(day)}
                 </span>
               </button>

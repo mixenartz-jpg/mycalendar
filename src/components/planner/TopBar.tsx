@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, LogOut, Tag } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/Button";
+import { ThemeButton } from "@/components/ui/ThemeButton";
 import { addDays, addMonths, formatDay, formatMonth, formatWeek, type Day } from "@/lib/dates";
 import { VIEWS, type View } from "./useLocation";
 
@@ -31,7 +32,7 @@ export function TopBar({ view, quickAdd, onView, onRoutines, onCategories, onSig
               aria-pressed={option === view}
               onClick={() => onView(option)}
               className={`min-h-9 flex-1 rounded-lg px-4 font-medium transition-colors duration-150 max-desk:min-h-10 max-desk:px-2 ${
-                option === view ? "bg-accent text-white" : "text-muted hover:text-ink"
+                option === view ? "bg-accent text-on-accent" : "text-muted hover:text-ink"
               }`}
             >
               {VIEW_LABELS[option]}
@@ -39,6 +40,7 @@ export function TopBar({ view, quickAdd, onView, onRoutines, onCategories, onSig
           ))}
         </div>
         <IconButton aria-label="Kategoriler ve renkler" onClick={onCategories}><Tag size={18} aria-hidden /></IconButton>
+        <ThemeButton />
         <IconButton aria-label="Çıkış yap" onClick={onSignOut}><LogOut size={18} aria-hidden /></IconButton>
       </div>
     </header>

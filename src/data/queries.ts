@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { monthStart, weekStart, type Day } from "@/lib/dates";
+import { addMonths, monthStart, weekStart, type Day } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import { toCategory, toGoal, toLog, toMark, toRoutine, toSpecialDay, toTask } from "./mappers";
 import { EMPTY_PLANNER, type PlannerData } from "./optimistic";
@@ -20,6 +20,7 @@ function unwrap<T>(result: { data: T[] | null; error: unknown }): T[] {
 
 async function fetchPlanner({ from, to }: DayRange, today: Day): Promise<PlannerData> {
   const db = createClient();
+  const goalsFrom = [weekStart(monthStart(from)), addMonths(today, -12)].sort()[0];
   const [tasks, routines, marks, goals, logs, categories, specialDays] = await Promise.all([
     // Görünen günler, Kalanlar (geçmişte yapılmamış) ve Bir ara (günü yok).
     db.from("tasks").select("*")
@@ -27,8 +28,9 @@ async function fetchPlanner({ from, to }: DayRange, today: Day): Promise<Planner
       .order("created_at"),
     db.from("routines").select("*").order("created_at"),
     db.from("routine_marks").select("*").gte("day", from).lte("day", to),
+    // İleriki ve son bir yıldaki dönemler de gelir: hedefler takvimden bağımsız gezilir.
     db.from("goals").select("*")
-      .gte("period_start", weekStart(monthStart(from))).lte("period_start", to)
+      .gte("period_start", goalsFrom)
       .order("created_at"),
     db.from("day_logs").select("*").gte("day", from).lte("day", to),
     db.from("categories").select("*").order("position").order("created_at"),

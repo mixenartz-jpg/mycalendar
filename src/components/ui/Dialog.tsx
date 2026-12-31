@@ -29,7 +29,7 @@ export function Dialog({ title, description, isWide = false, onClose, children }
         event.preventDefault();
         onClose();
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-6 text-ink ${
+      className={`m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-popup p-6 text-ink ${
         isWide ? "w-[min(720px,calc(100vw-2rem))]" : "w-[min(480px,calc(100vw-2rem))]"
       }`}
     >

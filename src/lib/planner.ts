@@ -1,5 +1,5 @@
 import type { DayItem, Goal, Routine, RoutineMark, Task } from "@/data/types";
-import { isoWeekday, monthStart, weekStart, type Day } from "./dates";
+import { isoWeekday, type Day } from "./dates";
 
 export function taskToItem(task: Task): DayItem {
   return {
@@ -78,13 +78,6 @@ export function splitByTime(items: DayItem[]): { untimed: DayItem[]; timed: DayI
     timed: items
       .filter((item) => item.startMinute !== null)
       .sort((a, b) => (a.startMinute ?? 0) - (b.startMinute ?? 0)),
-  };
-}
-
-export function goalsFor(goals: Goal[], day: Day): { week: Goal[]; month: Goal[] } {
-  return {
-    week: goals.filter((goal) => goal.period === "week" && goal.periodStart === weekStart(day)),
-    month: goals.filter((goal) => goal.period === "month" && goal.periodStart === monthStart(day)),
   };
 }
 

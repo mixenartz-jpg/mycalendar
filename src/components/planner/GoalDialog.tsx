@@ -6,8 +6,10 @@ import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { Field, inputClass } from "@/components/ui/Field";
 import type { Goal } from "@/data/types";
 import type { Day } from "@/lib/dates";
+import { formatPeriod, periodLabel, periodOptions } from "@/lib/goal-periods";
 import { MAX_TITLE_LENGTH } from "@/lib/parse-task";
 import { withProgress } from "@/lib/planner";
+import { usePlannerContext } from "./PlannerContext";
 
 export interface GoalTarget {
   period: Goal["period"];
@@ -31,6 +33,8 @@ interface GoalDialogProps {
 }
 
 export function GoalDialog({ target: { period, periodStart, goal }, onSave, onDelete, onClose }: GoalDialogProps) {
+  const { today } = usePlannerContext();
+  const [start, setStart] = useState(periodStart);
   const [title, setTitle] = useState(goal?.title ?? "");
   const [target, setTarget] = useState(goal?.target?.toString() ?? "");
   const [progress, setProgress] = useState(String(goal?.progress ?? 0));
@@ -41,7 +45,7 @@ export function GoalDialog({ target: { period, periodStart, goal }, onSave, onDe
     const base: Goal = {
       id: goal?.id ?? crypto.randomUUID(),
       period,
-      periodStart,
+      periodStart: start,
       title: title.trim(),
       target: toCount(target, 1),
       progress: toCount(progress, 0) ?? 0,
@@ -64,6 +68,15 @@ export function GoalDialog({ target: { period, periodStart, goal }, onSave, onDe
             placeholder="Paragraf sorusu"
             onChange={(event) => setTitle(event.target.value)}
           />
+        </Field>
+        <Field label={period === "week" ? "Hangi hafta?" : "Hangi ay?"}>
+          <select className={inputClass} value={start} onChange={(event) => setStart(event.target.value)}>
+            {periodOptions(period, today, periodStart).map((option) => {
+              const label = periodLabel(period, option, today);
+              const dates = formatPeriod(period, option);
+              return <option key={option} value={option}>{label === dates ? label : `${label} (${dates})`}</option>;
+            })}
+          </select>
         </Field>
         <Field label="Kaç tane? (sayılı değilse boş bırak)">
           <input

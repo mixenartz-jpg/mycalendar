@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 
 const VARIANTS = {
-  primary: "bg-accent text-white hover:bg-accent-strong",
+  primary: "bg-accent text-on-accent hover:bg-accent-strong",
   plain: "text-muted hover:bg-hover hover:text-ink",
   danger: "text-danger hover:bg-danger-soft",
 } as const;

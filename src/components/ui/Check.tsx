@@ -15,7 +15,7 @@ export function Check({ checked, label, onToggle }: CheckProps) {
       aria-label={`${label}, yapıldı`}
       onClick={onToggle}
       className={`relative grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-150 after:absolute after:-inset-2 ${
-        checked ? "border-accent bg-accent text-white" : "border-line-strong bg-bg text-transparent hover:border-accent"
+        checked ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-bg text-transparent hover:border-accent"
       }`}
     >
       <CheckIcon

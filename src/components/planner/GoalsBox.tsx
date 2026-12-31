@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { IconButton } from "@/components/ui/Button";
 import { Check } from "@/components/ui/Check";
 import type { PlannerActions } from "@/data/mutations";
 import type { Goal } from "@/data/types";
-import { monthStart, weekStart, type Day } from "@/lib/dates";
-import { bumpGoal, goalsFor } from "@/lib/planner";
+import type { Day } from "@/lib/dates";
+import { periodLabel, periodStartOf, shiftPeriod } from "@/lib/goal-periods";
+import { bumpGoal } from "@/lib/planner";
 import { GoalDialog, type GoalTarget } from "./GoalDialog";
+import { usePlannerContext } from "./PlannerContext";
 
 function GoalRow({ goal, onBump, onOpen }: { goal: Goal; onBump: () => void; onOpen: () => void }) {
   const isDone = goal.doneAt !== null;
@@ -45,49 +47,60 @@ function GoalRow({ goal, onBump, onOpen }: { goal: Goal; onBump: () => void; onO
   );
 }
 
-interface GoalsBoxProps {
+interface GoalSectionProps {
+  period: Goal["period"];
+  title: string;
   goals: Goal[];
   day: Day;
   actions: PlannerActions;
 }
 
-export function GoalsBox({ goals, day, actions }: GoalsBoxProps) {
+function GoalSection({ period, title, goals, day, actions }: GoalSectionProps) {
+  const { today } = usePlannerContext();
   const [open, setOpen] = useState<GoalTarget | null>(null);
-  const { week, month } = goalsFor(goals, day);
-  const sections = [
-    { period: "week", title: "Haftanın hedefleri", list: week, start: weekStart(day) },
-    { period: "month", title: "Ayın hedefleri", list: month, start: monthStart(day) },
-  ] as const;
+  const base = periodStartOf(period, day);
+  // Takvimde başka döneme geçilince hedefler de onu izler.
+  const [browsed, setBrowsed] = useState({ base, start: base });
+  const start = browsed.base === base ? browsed.start : base;
+  const show = (next: Day) => setBrowsed({ base, start: next });
+  const unit = period === "week" ? "hafta" : "ay";
+  const list = goals.filter((goal) => goal.period === period && goal.periodStart === start);
 
   return (
-    <>
-      {sections.map(({ period, title, list, start }) => (
-        <section key={period} aria-label={title} className="mt-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">{title}</h2>
-            <IconButton aria-label={`${title}, yeni ekle`} onClick={() => setOpen({ period, periodStart: start })}>
-              <Plus size={18} aria-hidden />
-            </IconButton>
-          </div>
-          {list.length === 0 && <p className="text-muted">Henüz hedef yok.</p>}
-          <ul className="divide-y divide-line">
-            {list.map((goal) => (
-              <GoalRow
-                key={goal.id}
-                goal={goal}
-                onBump={() => void actions.saveGoal(bumpGoal(goal, new Date()))}
-                onOpen={() => setOpen({ period, periodStart: start, goal })}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+    <section aria-label={title} className="mt-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">{title}</h2>
+        <IconButton aria-label={`${title}, yeni ekle`} onClick={() => setOpen({ period, periodStart: start })}>
+          <Plus size={18} aria-hidden />
+        </IconButton>
+      </div>
+      <div className="-ml-2.5 flex items-center text-muted">
+        <IconButton aria-label={`Hedeflerde önceki ${unit}`} onClick={() => show(shiftPeriod(period, start, -1))}>
+          <ChevronLeft size={16} aria-hidden />
+        </IconButton>
+        <span aria-live="polite" className="min-w-24 text-center text-sm">{periodLabel(period, start, today)}</span>
+        <IconButton aria-label={`Hedeflerde sonraki ${unit}`} onClick={() => show(shiftPeriod(period, start, 1))}>
+          <ChevronRight size={16} aria-hidden />
+        </IconButton>
+      </div>
+      {list.length === 0 && <p className="text-muted">Henüz hedef yok.</p>}
+      <ul className="divide-y divide-line">
+        {list.map((goal) => (
+          <GoalRow
+            key={goal.id}
+            goal={goal}
+            onBump={() => void actions.saveGoal(bumpGoal(goal, new Date()))}
+            onOpen={() => setOpen({ period, periodStart: start, goal })}
+          />
+        ))}
+      </ul>
       {open && (
         <GoalDialog
           target={open}
           onClose={() => setOpen(null)}
           onSave={(goal) => {
             setOpen(null);
+            show(goal.periodStart);
             void actions.saveGoal(goal);
           }}
           onDelete={(id) => {
@@ -96,6 +109,21 @@ export function GoalsBox({ goals, day, actions }: GoalsBoxProps) {
           }}
         />
       )}
+    </section>
+  );
+}
+
+interface GoalsBoxProps {
+  goals: Goal[];
+  day: Day;
+  actions: PlannerActions;
+}
+
+export function GoalsBox(props: GoalsBoxProps) {
+  return (
+    <>
+      <GoalSection period="week" title="Haftanın hedefleri" {...props} />
+      <GoalSection period="month" title="Ayın hedefleri" {...props} />
     </>
   );
 }

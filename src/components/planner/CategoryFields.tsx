@@ -42,7 +42,7 @@ export function ColorPicker({ value, onChange, inherited }: ColorPickerProps) {
             key={color}
             data-color={color}
             title={COLOR_NAMES[color]}
-            className="grid size-7 cursor-pointer place-items-center rounded-full bg-subject text-white transition-transform duration-150 hover:scale-110 has-checked:ring-2 has-checked:ring-subject has-checked:ring-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent max-desk:size-9"
+            className="grid size-7 cursor-pointer place-items-center rounded-full bg-subject text-bg transition-transform duration-150 hover:scale-110 has-checked:ring-2 has-checked:ring-subject has-checked:ring-offset-2 ring-offset-popup has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent max-desk:size-9"
           >
             <input
               type="radio"
